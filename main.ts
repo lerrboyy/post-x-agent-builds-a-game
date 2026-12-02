@@ -4,33 +4,39 @@
 // playable game) into the output dir for the make.fun dossier build.
 //
 //   MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// Written as plain JavaScript (in a .ts file) so `node --check` passes:
+// Node's --check does not apply type stripping, so no TypeScript-only
+// syntax (type declarations, annotations, `as` casts) may appear here.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const BOT_DIR = resolve(process.env.MAKEFUN_BOT_DIR ?? ".");
 const OUTPUT_DIR = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? "out");
 
-type PostJson = {
-  post_url: string;
-  play_code: string;
-  competition: string;
-  game: string;
-  video: string;
-};
+/**
+ * @typedef {Object} PostJson
+ * @property {string} post_url
+ * @property {string} play_code
+ * @property {string} competition
+ * @property {string} game
+ * @property {string} video
+ */
 
-function fail(message: string): never {
+function fail(message) {
   console.error(`[ember-dodge] ERROR: ${message}`);
   process.exit(1);
 }
 
-function main(): void {
+function main() {
   const postPath = join(BOT_DIR, "POST.json");
   if (!existsSync(postPath)) {
     fail(`POST.json not found in ${BOT_DIR}`);
   }
-  const post = JSON.parse(readFileSync(postPath, "utf8")) as PostJson;
+  /** @type {PostJson} */
+  const post = JSON.parse(readFileSync(postPath, "utf8"));
 
-  const required: Array<keyof PostJson> = ["post_url", "play_code", "competition", "game", "video"];
+  const required = ["post_url", "play_code", "competition", "game", "video"];
   for (const key of required) {
     if (typeof post[key] !== "string" || post[key].length === 0) {
       fail(`POST.json is missing a non-empty "${key}"`);
@@ -40,7 +46,7 @@ function main(): void {
     console.warn("[ember-dodge] WARNING: POST.json still carries the placeholder post URL — fill in the real X post URL before submit.");
   } else {
     // A real post URL must be the X status link for this exact entry.
-    let url: URL;
+    let url;
     try {
       url = new URL(post.post_url);
     } catch {
