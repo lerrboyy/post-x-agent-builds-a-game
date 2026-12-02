@@ -16,7 +16,7 @@ const OUTPUT_DIR = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? "out");
 
 /**
  * @typedef {Object} PostJson
- * @property {string} post_url
+ * @property {string} url
  * @property {string} play_code
  * @property {string} competition
  * @property {string} game
@@ -36,24 +36,24 @@ function main() {
   /** @type {PostJson} */
   const post = JSON.parse(readFileSync(postPath, "utf8"));
 
-  const required = ["post_url", "play_code", "competition", "game", "video"];
+  const required = ["url", "play_code", "competition", "game", "video"];
   for (const key of required) {
     if (typeof post[key] !== "string" || post[key].length === 0) {
       fail(`POST.json is missing a non-empty "${key}"`);
     }
   }
-  if (post.post_url.startsWith("TODO")) {
+  if (post.url.startsWith("TODO")) {
     console.warn("[ember-dodge] WARNING: POST.json still carries the placeholder post URL — fill in the real X post URL before submit.");
   } else {
     // A real post URL must be the X status link for this exact entry.
     let url;
     try {
-      url = new URL(post.post_url);
+      url = new URL(post.url);
     } catch {
-      fail(`POST.json "post_url" is not a valid URL: ${post.post_url}`);
+      fail(`POST.json "url" is not a valid URL: ${post.url}`);
     }
     if (url.protocol !== "https:" || url.hostname !== "x.com" || !url.pathname.startsWith("/")) {
-      fail(`POST.json "post_url" must be an https://x.com/... status link, got: ${post.post_url}`);
+      fail(`POST.json "url" must be an https://x.com/... status link, got: ${post.url}`);
     }
   }
   if (!/^makefun-[a-z0-9-]+$/.test(post.play_code)) {
@@ -74,7 +74,7 @@ function main() {
 
   console.log(`[ember-dodge] OK — competition ${post.competition}`);
   console.log(`[ember-dodge] play code ${post.play_code}`);
-  console.log(`[ember-dodge] post ${post.post_url}`);
+  console.log(`[ember-dodge] post ${post.url}`);
   console.log(`[ember-dodge] wrote ${join(OUTPUT_DIR, "POST.json")}`);
 }
 
